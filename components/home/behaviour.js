@@ -2,6 +2,7 @@
    @param {AbortSignal} signal switches everything off when the page is left */
 import { PROJECTS, TILE } from "@/lib/content";
 import { glue } from "@/lib/glue";
+import { masonry } from "@/lib/masonry";
 
 export function start(/** @type {AbortSignal} */ signal) {
 const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -43,21 +44,26 @@ const shown = () => PROJECTS.filter(p => filter === 'All' || p.in.includes(filte
 const tileOf = new Map(PROJECTS.map(p => [p, $(`.tile[data-slug=${p.slug}]`)]));
 PROJECTS.forEach(p => on($('button', tileOf.get(p)), 'click', () => { history.pushState(null, '', PATH + p.slug); sync(); }));
 
-/* every tile goes to the shortest column, so edges never line up into rows */
+/* where each tile goes is decided in lib/masonry.ts; the answer is kept per filter and screen size */
+const plans = new Map();
 function layout(still) {
   const css = getComputedStyle(document.documentElement), cols = +css.getPropertyValue('--cols'), gap = parseFloat(css.getPropertyValue('--gap'));
-  const w = (grid.clientWidth - gap * (cols - 1)) / cols, tops = Array(cols).fill(0), list = shown();
+  const w = (grid.clientWidth - gap * (cols - 1)) / cols, list = shown();
+  if (w <= 0) return;
+  const g = Math.round(gap / w * 200) / 200, key = [filter, cols, g].join();
+  if (!plans.has(key)) plans.set(key, masonry(list.map(p => 1 / TILE[p.tile]), cols, g));
+  const plan = plans.get(key), tops = Array(cols).fill(0);
   grid.classList.toggle('still', !!still);
-  PROJECTS.forEach(p => {
-    const vis = list.includes(p), was = !tileOf.get(p).classList.contains('off');
-    if (!vis) return tileOf.get(p).classList.add('off');
-    const c = tops.reduce((best, t, i) => (t < tops[best] - .5 ? i : best), 0), h = w / TILE[p.tile];
-    const place = () => Object.assign(tileOf.get(p).style, { width: w + 'px', height: h + 'px', transform: `translate(${c * (w + gap)}px,${tops[c]}px)` });
-    if (!was) { tileOf.get(p).style.transition = 'none'; place(); tileOf.get(p).offsetWidth; tileOf.get(p).style.transition = ''; } else place();
-    tileOf.get(p).classList.remove('off'); tops[c] += h + gap;
+  PROJECTS.filter(p => !list.includes(p)).forEach(p => tileOf.get(p).classList.add('off'));
+  // top to bottom, so that each column adds up in whole pixels
+  list.map((p, i) => ({ p, ...plan[i] })).sort((a, b) => a.y - b.y).forEach(({ p, col }) => {
+    const el = tileOf.get(p), was = !el.classList.contains('off'), h = w / TILE[p.tile], y = tops[col];
+    const place = () => Object.assign(el.style, { width: w + 'px', height: h + 'px', transform: `translate(${col * (w + gap)}px,${y}px)` });
+    if (!was) { el.style.transition = 'none'; place(); void el.offsetWidth; el.style.transition = ''; } else place();
+    el.classList.remove('off'); tops[col] += h + gap;
   });
   grid.style.height = Math.max(0, Math.max(...tops) - gap) + 'px';
-  if (still) { grid.offsetWidth; grid.classList.remove('still'); }
+  if (still) { void grid.offsetWidth; grid.classList.remove('still'); }
 }
 function moveInk() {
   const b = $('[aria-pressed=true]', tabs); ink.style.width = b.offsetWidth + 'px'; ink.style.transform = `translateX(${b.offsetLeft}px)`;
