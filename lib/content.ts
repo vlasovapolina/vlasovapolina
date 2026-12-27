@@ -3,7 +3,7 @@
 export type Shot = { src?: string; r: number };
 export type Tile = "tall" | "square" | "wide";
 export type Project = { slug: string; title: string; text: string; tags: string[]; in: string[]; tile: Tile; shots: Shot[] };
-export type Case = { slug: string; title: string; text: string; tags: string[]; shots: (string | undefined)[] };
+export type Case = { slug: string; title: string; text: string; year: string; tags: string[]; wide: number[]; shots: (string | undefined)[]; hover: (string | undefined)[] };
 
 /* the three popup formats and the three tile formats from Figma */
 const L = 860 / 560, S = 1, P = 576 / 720;
@@ -11,16 +11,24 @@ export const TILE: Record<Tile, number> = { tall: 440 / 550, square: 1, wide: 44
 
 const LOREM = "EDN is a cloud-based electronic document management service in Belarus, one of the country’s key accredited EDI providers, with 80,000+ users. One of its core products is the electronic waybill (e-TTN).";
 const file = (name: string) => `/images/draft/${name}.jpg`;
+const cs = (name: string) => `/images/cases/${name}.webp`;
 const g = (...ratios: number[]): Shot[] => ratios.map(r => ({ r }));
 const img = (name: string, r: number): Shot => ({ src: file(name), r });
 
-/* shots 1 and 2 are shown by default, 3 and 4 replace them on hover */
-export const CASES: Case[] = [1, 2, 3].map(n => ({
-  slug: `case-${n}`,
+/* Four cases. Each has two images side by side; `wide` says how wide each is (shares of the row),
+   and every image has its own hover image that replaces it when the pointer is over it. */
+export const CASES: Case[] = [
+  { wide: [600, 346], shots: [cs("case1-1"), cs("case1-2")], hover: [cs("case1-1-hover"), cs("case1-2-hover")] },
+  { wide: [473, 473], shots: [], hover: [] },
+  { wide: [346, 600], shots: [], hover: [] },
+  { wide: [600, 346], shots: [], hover: [] },
+].map((c, i) => ({
+  ...c,
+  slug: `case-${i + 1}`,
   title: "Redesign of the electronic waybill filing flow",
   text: LOREM,
-  tags: ["2025", "Art Direction", "Identity", "UI/UX Design"],
-  shots: [1, 2, 3, 4].map(i => (n < 3 ? file(`case${n}-${i}`) : undefined)),
+  year: "2025",
+  tags: ["Art Direction", "Identity", "UI/UX Design"],
 }));
 
 export const FILTERS = ["All", "Websites", "Mobile", "Interfaces", "Identity", "Graphic design"];

@@ -306,13 +306,40 @@ on($('[data-close]', menu), 'click', closeMenu);
 on(menu, 'cancel', e => { e.preventDefault(); closeMenu(); });
 on(matchMedia('(min-width:900px)'), 'change', e => { if (e.matches) closeMenu(); });
 
+/* ---------- Contact panel: slides in from the right, its lines follow one after another ---------- */
+const contact = $('.contact'), panel = $('.contact-panel'), shade = $('.contact-shade'), opener = $('.contact-btn');
+const SLIDE = 'cubic-bezier(.76,0,.24,1)', OUT = 'cubic-bezier(.16,1,.3,1)';
+let contactAnim = null;
+function openContact() {
+  if (contact.open) return;
+  lock(true); contact.showModal();
+  contactAnim?.forEach(a => a.cancel());
+  contactAnim = [
+    run(shade, [{ opacity: 0 }, { opacity: 1 }], 500, { easing: 'ease-out' }),
+    run(panel, [{ transform: 'translateX(100%)' }, { transform: 'none' }], 800, { easing: SLIDE }),
+    ...$$('.c-in', panel).map((el, i) => run(el, [{ opacity: 0, transform: 'translateX(48px)' }, { opacity: 1, transform: 'none' }], 900, { delay: calm ? 0 : 280 + i * 60, easing: OUT })),
+  ];
+  $('.x', panel).focus({ preventScroll: true });
+}
+function closeContact() {
+  if (!contact.open || closing) return;
+  contactAnim?.forEach(a => a.cancel());
+  run(shade, [{ opacity: 1 }, { opacity: 0 }], 450, { easing: 'ease-in' });
+  contactAnim = [run(panel, [{ transform: 'none' }, { transform: 'translateX(100%)' }], 600, { easing: SLIDE })];
+  contactAnim[0].onfinish = () => { contact.close(); contactAnim = null; if (!pop.open && !menu.open) lock(false); opener.focus({ preventScroll: true }); };
+}
+on(opener, 'click', openContact);
+$$('[data-dismiss]', contact).forEach(el => on(el, 'click', closeContact));
+on(contact, 'cancel', e => { e.preventDefault(); closeContact(); });
+
 const toast = $('.toast'); let toastT = 0;
+function showToast(text) { (document.querySelector('dialog[open]') || document.body).append(toast); toast.textContent = text; toast.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => toast.classList.remove('on'), 2200); }
 on(document, 'click', e => {
   const later = e.target.closest('[data-later]'), home = e.target.closest('[data-home]'), to = e.target.closest('[data-goto]');
-  if (!later && !home && !to) return; e.preventDefault(); closeMenu();
+  if (!later && !home && !to) return; e.preventDefault(); closeMenu(); if (later && contact.open) { showToast(later.dataset.later); return; }
   if (home) scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
   if (to) setTimeout(() => document.getElementById(to.dataset.goto).scrollIntoView(), 240);
-  if (later) { toast.textContent = later.dataset.later; toast.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => toast.classList.remove('on'), 2200); }
+  if (later) showToast(later.dataset.later);
 });
 
 sync();

@@ -4,9 +4,9 @@ import { Pin } from "./icons";
 export default function Footer() {
   return (
     <footer className="foot">
-      <div className="wrap">
-        <div className="foot-main">
-          <div className="foot-me"><Avatar /><p><b>Polina Vlasova</b><br /><i>UI/UX &amp; Graphic designer</i></p></div>
+      <div className="foot-in">
+        <div className="foot-me"><Avatar /><p><b>Polina Vlasova</b><br /><i>UI/UX &amp; Graphic designer</i></p></div>
+        <div className="foot-right">
           <ul className="foot-contact">
             <li><i>Contact me</i></li>
             <li><a href="mailto:vlasovaapolina@gmail.com">vlasovaapolina@gmail.com</a></li>
@@ -18,7 +18,8 @@ export default function Footer() {
             <li><a href="#linkedin" data-later="Ссылку на LinkedIn добавим позже">LinkedIn</a></li>
           </ul>
         </div>
-        <div className="foot-end"><span>©2026<em />vlasovapolina.com</span><span className="city"><Pin />Warsaw, Poland</span></div>
+        <span className="foot-copy">©2026<em />vlasovapolina.com</span>
+        <span className="city"><Pin />Warsaw, Poland</span>
       </div>
     </footer>
   );
